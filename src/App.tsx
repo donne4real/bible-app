@@ -607,7 +607,7 @@ export default function App() {
         >
           {/* Fixed chapter indicator - visible while scrolling */}
           {!settings.zenMode && (
-            <div className="fixed top-14 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-3xl px-4 sm:px-6 pointer-events-none">
+            <div className="fixed floating-chapter-top left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-3xl px-4 sm:px-6 pointer-events-none">
               <div className="pointer-events-auto backdrop-blur-md bg-white/80 dark:bg-zinc-900/80 shadow-lg rounded-xl px-4 py-2 flex items-center justify-between border border-zinc-200/50 dark:border-zinc-700/50">
                 <div className="flex items-center gap-2 min-w-0">
                   <BookOpen className="w-4 h-4 text-amber-500 shrink-0" />

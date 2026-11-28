@@ -61,3 +61,8 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Floating chapter indicator position - accounts for header + safe area */
+.floating-chapter-top {
+  top: calc(env(safe-area-inset-top, 0px) + 3.5rem);
+}
+

@@ -57,7 +57,8 @@ async function loadRemoteChapter(
 
   let data: ChapterVerses;
   try {
-    const url = `${API_BASE}/api/bible/${translationId}/${bookId}/${chapter}`;
+    // Worker expects lowercase translation IDs (niv, amp, nlt)
+    const url = `${API_BASE}/api/bible/${translationId.toLowerCase()}/${bookId}/${chapter}`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
     const res = await fetch(url, { signal: ctrl.signal });

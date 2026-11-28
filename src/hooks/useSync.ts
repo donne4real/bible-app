@@ -7,9 +7,8 @@ import { useState, useCallback, useEffect } from 'react';
 import { Highlight, Note, Bookmark } from '../types';
 
 const WORKER_BASE = 'https://bible-app.leyesapps.workers.dev';
-const SYNC_API = (window as any).Capacitor
-  ? `${WORKER_BASE}/api/sync`
-  : '/api/sync';
+// Check Capacitor at runtime (not module load) to avoid timing issues
+const getSyncApi = () => (window as any).Capacitor ? `${WORKER_BASE}/api/sync` : '/api/sync';
 const TOKEN_KEY = 'bible_sync_token';
 const USER_KEY = 'bible_sync_user';
 const SYNC_AUTH_EVENT = 'bible-sync-auth-change';
@@ -82,7 +81,7 @@ export function useSync(): UseSyncReturn {
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const res = await fetch(`${SYNC_API}/login`, {
+      const res = await fetch(`${getSyncApi()}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -106,7 +105,7 @@ export function useSync(): UseSyncReturn {
 
   const register = useCallback(async (email: string, password: string) => {
     try {
-      const res = await fetch(`${SYNC_API}/register`, {
+      const res = await fetch(`${getSyncApi()}/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -142,7 +141,7 @@ export function useSync(): UseSyncReturn {
 
     setIsSyncing(true);
     try {
-      const res = await fetch(`${SYNC_API}/push`, {
+      const res = await fetch(`${getSyncApi()}/push`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -175,7 +174,7 @@ export function useSync(): UseSyncReturn {
 
     setIsSyncing(true);
     try {
-      const res = await fetch(SYNC_API, {
+      const res = await fetch(getSyncApi(), {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -218,7 +217,7 @@ export function useSync(): UseSyncReturn {
     if (!token) return false;
 
     try {
-      const res = await fetch(`${SYNC_API}/delete`, {
+      const res = await fetch(`${getSyncApi()}/delete`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -472,8 +472,31 @@ async function handleDelete(request: Request, env: Env, userId: string): Promise
   });
 }
 
+// CORS headers helper
+function addCorsHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', '*');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 // Main sync router
 export async function handleSyncRequest(request: Request, env: Env): Promise<Response> {
+  // Handle CORS preflight
+  if (request.method === 'OPTIONS') {
+    return new Response(null, {
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        'Access-Control-Max-Age': '86400',
+      },
+    });
+  }
+
   const url = new URL(request.url);
   // Handle both /api/sync and /api/sync/ (with or without trailing slash)
   let path = url.pathname.replace('/api/sync', '');
@@ -482,40 +505,42 @@ export async function handleSyncRequest(request: Request, env: Env): Promise<Res
 
   // Auth routes (no token required)
   if (path === 'register' && request.method === 'POST') {
-    return handleRegister(request, env);
+    const res = await handleRegister(request, env);
+    return addCorsHeaders(res);
   }
   if (path === 'login' && request.method === 'POST') {
-    return handleLogin(request, env);
+    const res = await handleLogin(request, env);
+    return addCorsHeaders(res);
   }
 
   // Protected routes (require token)
   const authHeader = request.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    return addCorsHeaders(new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
-    });
+    }));
   }
 
   const token = authHeader.slice(7);
   const userId = await verifyToken(token, env.JWT_SECRET);
   if (!userId) {
-    return new Response(JSON.stringify({ error: 'Invalid or expired token' }), {
+    return addCorsHeaders(new Response(JSON.stringify({ error: 'Invalid or expired token' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
-    });
+    }));
   }
 
   // Sync routes
   if (path === '' && request.method === 'GET') {
-    return handleGetAll(request, env, userId);
+    return addCorsHeaders(await handleGetAll(request, env, userId));
   }
   if (path === 'push' && request.method === 'POST') {
-    return handlePush(request, env, userId);
+    return addCorsHeaders(await handlePush(request, env, userId));
   }
   if (path === 'delete' && request.method === 'POST') {
-    return handleDelete(request, env, userId);
+    return addCorsHeaders(await handleDelete(request, env, userId));
   }
 
-  return new Response('Not found', { status: 404 });
+  return addCorsHeaders(new Response('Not found', { status: 404 }));
 }

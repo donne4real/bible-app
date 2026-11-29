@@ -27,8 +27,8 @@ type TranslationData = { [bookId: string]: BookData };
 // Licensed translations (NLT, AMP, NIV) aren't bundled — they're fetched live, per chapter,
 // from a Cloudflare Worker proxy in front of api.bible (see worker/index.ts). This keeps the
 // API key server-side and avoids bulk-redistributing copyrighted text.
-// Always use absolute URL - works for both web and native (Capacitor) builds
-const API_BASE = 'https://bible-app.leyesapps.workers.dev';
+// Use the custom domain (same as web app) to avoid CORS issues
+const API_BASE = 'https://bible.leyesapps.com';
 
 const REMOTE_TRANSLATIONS = new Set(['nlt', 'amp', 'niv']);
 export function isRemoteTranslation(translationId: string): boolean {

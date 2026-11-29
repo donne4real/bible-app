@@ -6,7 +6,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { Highlight, Note, Bookmark } from '../types';
 
-const WORKER_BASE = 'https://bible-app.leyesapps.workers.dev';
+const WORKER_BASE = 'https://bible.leyesapps.com';
 // Always use absolute URL - works for both web and native (Capacitor) builds
 const SYNC_API = `${WORKER_BASE}/api/sync`;
 const TOKEN_KEY = 'bible_sync_token';

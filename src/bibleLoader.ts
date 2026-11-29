@@ -26,13 +26,8 @@ type TranslationData = { [bookId: string]: BookData };
 // Licensed translations (NLT, AMP, NIV) aren't bundled — they're fetched live, per chapter,
 // from a Cloudflare Worker proxy in front of api.bible (see worker/index.ts). This keeps the
 // API key server-side and avoids bulk-redistributing copyrighted text.
-const WORKER_BASE = 'https://bible-app.leyesapps.workers.dev';
-// Check Capacitor at runtime (same as useSync.ts) to avoid timing issues
-const getApiBase = () => {
-  const w = window as any;
-  const isCapacitor = w.Capacitor || w.CapacitorCookies || w.CapacitorHttp || (w.location && w.location.protocol === 'capacitor:') || (w.location && w.location.protocol === 'app:');
-  return isCapacitor ? WORKER_BASE : '';
-};
+// Always use absolute URL - works for both web and native (Capacitor) builds
+const API_BASE = 'https://bible-app.leyesapps.workers.dev';
 
 const REMOTE_TRANSLATIONS = new Set(['nlt', 'amp', 'niv']);
 export function isRemoteTranslation(translationId: string): boolean {
@@ -58,7 +53,7 @@ async function loadRemoteChapter(
   let data: ChapterVerses;
   try {
     // Worker expects lowercase translation IDs (niv, amp, nlt)
-    const url = `${getApiBase()}/api/bible/${translationId.toLowerCase()}/${bookId}/${chapter}`;
+    const url = `${API_BASE}/api/bible/${translationId.toLowerCase()}/${bookId}/${chapter}`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
     const res = await fetch(url, { signal: ctrl.signal });

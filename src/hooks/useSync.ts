@@ -7,15 +7,8 @@ import { useState, useCallback, useEffect } from 'react';
 import { Highlight, Note, Bookmark } from '../types';
 
 const WORKER_BASE = 'https://bible-app.leyesapps.workers.dev';
-// Check Capacitor at runtime - also check for CapacitorCookies plugin which is always present
-const getSyncApi = () => {
-  const w = window as any;
-  const isCapacitor = w.Capacitor || w.CapacitorCookies || w.CapacitorHttp || (w.location && w.location.protocol === 'capacitor:') || (w.location && w.location.protocol === 'app:');
-  if (isCapacitor) {
-    console.log('[useSync] Capacitor detected, using absolute worker URL');
-  }
-  return isCapacitor ? `${WORKER_BASE}/api/sync` : '/api/sync';
-};
+// Always use absolute URL - works for both web and native (Capacitor) builds
+const SYNC_API = `${WORKER_BASE}/api/sync`;
 const TOKEN_KEY = 'bible_sync_token';
 const USER_KEY = 'bible_sync_user';
 const SYNC_AUTH_EVENT = 'bible-sync-auth-change';
@@ -88,7 +81,7 @@ export function useSync(): UseSyncReturn {
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const res = await fetch(`${getSyncApi()}/login`, {
+      const res = await fetch(`${SYNC_API}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -113,7 +106,7 @@ export function useSync(): UseSyncReturn {
 
   const register = useCallback(async (email: string, password: string) => {
     try {
-      const res = await fetch(`${getSyncApi()}/register`, {
+      const res = await fetch(`${SYNC_API}/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -149,7 +142,7 @@ export function useSync(): UseSyncReturn {
 
     setIsSyncing(true);
     try {
-      const res = await fetch(`${getSyncApi()}/push`, {
+      const res = await fetch(`${SYNC_API}/push`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -182,7 +175,7 @@ export function useSync(): UseSyncReturn {
 
     setIsSyncing(true);
     try {
-      const res = await fetch(getSyncApi(), {
+      const res = await fetch(SYNC_API, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -225,7 +218,7 @@ export function useSync(): UseSyncReturn {
     if (!token) return false;
 
     try {
-      const res = await fetch(`${getSyncApi()}/delete`, {
+      const res = await fetch(`${SYNC_API}/delete`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

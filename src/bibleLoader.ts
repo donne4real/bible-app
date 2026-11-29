@@ -14,6 +14,7 @@
  * @module bibleLoader
  */
 
+import axios from 'axios';
 import { Verse } from './types';
 
 /** Abort fetch requests that take longer than this to prevent indefinite hangs. */
@@ -71,33 +72,15 @@ async function loadRemoteChapter(
       alert(`[DEBUG] Fetching: ${url}`);
     }
     
-    // Use XMLHttpRequest instead of fetch for better iOS WKWebView compatibility
-    const response = await new Promise<{ ok: boolean; status: number; json: () => Promise<any> }>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('GET', url);
-      xhr.timeout = FETCH_TIMEOUT_MS;
-      xhr.onload = () => {
-        resolve({
-          ok: xhr.status >= 200 && xhr.status < 300,
-          status: xhr.status,
-          json: () => Promise.resolve(JSON.parse(xhr.responseText)),
-        });
-      };
-      xhr.onerror = () => reject(new TypeError('Load failed'));
-      xhr.ontimeout = () => reject(new TypeError('Timeout'));
-      xhr.send();
-    });
+    // Use axios instead of fetch/XHR for better iOS compatibility
+    const response = await axios.get(url, { timeout: FETCH_TIMEOUT_MS });
     
     // Debug: show response status
     if (typeof window !== 'undefined' && (window as any).Capacitor) {
       alert(`[DEBUG] Response status: ${response.status}`);
     }
     
-    if (!response.ok) {
-      console.warn(`[bibleLoader] Remote chapter fetch failed: ${url} -> ${response.status}`);
-      return null; // not cached — allow retry
-    }
-    data = await response.json();
+    data = response.data;
     
     // Debug: show response data
     if (typeof window !== 'undefined' && (window as any).Capacitor) {

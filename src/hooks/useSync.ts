@@ -7,8 +7,15 @@ import { useState, useCallback, useEffect } from 'react';
 import { Highlight, Note, Bookmark } from '../types';
 
 const WORKER_BASE = 'https://bible-app.leyesapps.workers.dev';
-// Check Capacitor at runtime (not module load) to avoid timing issues
-const getSyncApi = () => (window as any).Capacitor ? `${WORKER_BASE}/api/sync` : '/api/sync';
+// Check Capacitor at runtime - also check for CapacitorCookies plugin which is always present
+const getSyncApi = () => {
+  const w = window as any;
+  const isCapacitor = w.Capacitor || w.CapacitorCookies || w.CapacitorHttp || (w.location && w.location.protocol === 'capacitor:') || (w.location && w.location.protocol === 'app:');
+  if (isCapacitor) {
+    console.log('[useSync] Capacitor detected, using absolute worker URL');
+  }
+  return isCapacitor ? `${WORKER_BASE}/api/sync` : '/api/sync';
+};
 const TOKEN_KEY = 'bible_sync_token';
 const USER_KEY = 'bible_sync_user';
 const SYNC_AUTH_EVENT = 'bible-sync-auth-change';
@@ -98,7 +105,8 @@ export function useSync(): UseSyncReturn {
       notifyAuthChange();
 
       return { success: true };
-    } catch {
+    } catch (err) {
+      console.error('[useSync] Login error:', err);
       return { success: false, error: 'Network error' };
     }
   }, []);

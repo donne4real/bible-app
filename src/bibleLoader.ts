@@ -56,28 +56,46 @@ async function loadRemoteChapter(
     return data;
   }
 
+  // Debug: confirm function is called
+  if (typeof window !== 'undefined' && (window as any).Capacitor) {
+    alert(`[DEBUG] loadRemoteChapter called: ${translationId}/${bookId}/${chapter}`);
+  }
+
   let data: ChapterVerses;
   try {
     // Worker expects lowercase translation IDs (niv, amp, nlt)
     const url = `${API_BASE}/api/bible/${translationId.toLowerCase()}/${bookId}/${chapter}`;
+    
+    // Debug: show URL before fetch
+    if (typeof window !== 'undefined' && (window as any).Capacitor) {
+      alert(`[DEBUG] Fetching: ${url}`);
+    }
+    
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
     const res = await fetch(url, { signal: ctrl.signal });
     clearTimeout(timer);
+    
+    // Debug: show response status
+    if (typeof window !== 'undefined' && (window as any).Capacitor) {
+      alert(`[DEBUG] Response status: ${res.status}`);
+    }
+    
     if (!res.ok) {
       console.warn(`[bibleLoader] Remote chapter fetch failed: ${url} -> ${res.status}`);
-      // Show visible alert for debugging
-      if (typeof window !== 'undefined' && (window as any).Capacitor) {
-        alert(`[DEBUG] Fetch failed: ${url}\nStatus: ${res.status}`);
-      }
       return null; // not cached — allow retry
     }
     data = await res.json();
+    
+    // Debug: show response data
+    if (typeof window !== 'undefined' && (window as any).Capacitor) {
+      alert(`[DEBUG] Got ${data?.length || 0} verses`);
+    }
   } catch (err) {
     console.error(`[bibleLoader] Remote chapter fetch error: ${translationId}/${bookId}/${chapter}`, err);
     // Show visible alert for debugging
     if (typeof window !== 'undefined' && (window as any).Capacitor) {
-      alert(`[DEBUG] Fetch error: ${url}\nError: ${err}`);
+      alert(`[DEBUG] Fetch exception: ${err}\nType: ${err?.constructor?.name}`);
     }
     return null; // network error or timeout — allow retry
   }

@@ -27,12 +27,12 @@ type TranslationData = { [bookId: string]: BookData };
 // from a Cloudflare Worker proxy in front of api.bible (see worker/index.ts). This keeps the
 // API key server-side and avoids bulk-redistributing copyrighted text.
 const WORKER_BASE = 'https://bible-app.leyesapps.workers.dev';
-const API_BASE = (window as any).Capacitor ? WORKER_BASE : '';
-
-// Log API base on module load to verify Capacitor detection
-if (typeof window !== 'undefined') {
-  console.log(`[bibleLoader] API_BASE: ${API_BASE || '(relative paths)'}, Capacitor: ${!!(window as any).Capacitor}`);
-}
+// Check Capacitor at runtime (same as useSync.ts) to avoid timing issues
+const getApiBase = () => {
+  const w = window as any;
+  const isCapacitor = w.Capacitor || w.CapacitorCookies || w.CapacitorHttp || (w.location && w.location.protocol === 'capacitor:') || (w.location && w.location.protocol === 'app:');
+  return isCapacitor ? WORKER_BASE : '';
+};
 
 const REMOTE_TRANSLATIONS = new Set(['nlt', 'amp', 'niv']);
 export function isRemoteTranslation(translationId: string): boolean {
@@ -58,7 +58,7 @@ async function loadRemoteChapter(
   let data: ChapterVerses;
   try {
     // Worker expects lowercase translation IDs (niv, amp, nlt)
-    const url = `${API_BASE}/api/bible/${translationId.toLowerCase()}/${bookId}/${chapter}`;
+    const url = `${getApiBase()}/api/bible/${translationId.toLowerCase()}/${bookId}/${chapter}`;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
     const res = await fetch(url, { signal: ctrl.signal });

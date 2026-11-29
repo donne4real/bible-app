@@ -60,11 +60,19 @@ async function loadRemoteChapter(
     clearTimeout(timer);
     if (!res.ok) {
       console.warn(`[bibleLoader] Remote chapter fetch failed: ${url} -> ${res.status}`);
+      // Show visible alert for debugging
+      if (typeof window !== 'undefined' && (window as any).Capacitor) {
+        alert(`[DEBUG] Fetch failed: ${url}\nStatus: ${res.status}`);
+      }
       return null; // not cached — allow retry
     }
     data = await res.json();
   } catch (err) {
     console.error(`[bibleLoader] Remote chapter fetch error: ${translationId}/${bookId}/${chapter}`, err);
+    // Show visible alert for debugging
+    if (typeof window !== 'undefined' && (window as any).Capacitor) {
+      alert(`[DEBUG] Fetch error: ${url}\nError: ${err}`);
+    }
     return null; // network error or timeout — allow retry
   }
 

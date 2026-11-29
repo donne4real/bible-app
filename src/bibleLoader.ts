@@ -31,7 +31,7 @@ const API_BASE = 'https://bible-app.leyesapps.workers.dev';
 
 const REMOTE_TRANSLATIONS = new Set(['nlt', 'amp', 'niv']);
 export function isRemoteTranslation(translationId: string): boolean {
-  return REMOTE_TRANSLATIONS.has(translationId);
+  return REMOTE_TRANSLATIONS.has(translationId.toLowerCase());
 }
 
 const MAX_CACHED_CHAPTERS = 100;

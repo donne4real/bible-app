@@ -2,6 +2,22 @@
 
 All notable changes to Bible in African Languages.
 
+## [2.4.3] — 2026-11-30
+
+### iOS Fixes
+- **CORS headers on Bible API proxy** — Added `Access-Control-Allow-Origin: *` and `OPTIONS` preflight handler to `/api/bible/` endpoint. Fixes `TypeError: Load failed` on iOS WKWebView for NIV/AMP/NLT translations.
+- **Correct API domain** — Changed from `bible-app.leyesapps.workers.dev` to `bible.leyesapps.com` to match the app's custom domain and avoid CORS/domain mismatch issues.
+- **iOS App-Bound Domains** — Set `limitsNavigationsToAppBoundDomains: false` in Capacitor config to allow fetch requests to external domains.
+- **Clean build workflow** — Enhanced GitHub Actions to clear `ios/App/App/public`, `www`, and npm cache to prevent stale builds.
+
+### Copyright Compliance
+- **NIV/AMP/NLT API-only** — Reverted from embedded local files back to API-based loading to respect api.bible's display-only license terms. Translation data is fetched per-chapter via the Cloudflare Worker proxy.
+
+### Bug Fixes
+- **Removed debug alerts** — Cleaned up all `alert()` debug statements from `bibleLoader.ts` that were added during iOS debugging.
+
+---
+
 ## [2.4.1] — 2026-11-13
 
 ### Security & Cloud Sync Fixes

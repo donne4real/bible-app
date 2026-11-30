@@ -33,3 +33,6 @@ ios-artifact/
 
 # App Store Connect API private keys (AuthKey_<KEY_ID>.p8)
 *.p8
+
+# Embedded translation JSON files (copyright: API-display-only, not redistribution)
+public/translations/

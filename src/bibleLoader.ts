@@ -14,7 +14,6 @@
  * @module bibleLoader
  */
 
-import axios from 'axios';
 import { Verse } from './types';
 
 /** Abort fetch requests that take longer than this to prevent indefinite hangs. */
@@ -24,21 +23,34 @@ type ChapterVerses = { verse: number; text: string }[];
 type BookData      = { [chapter: string]: ChapterVerses };
 type TranslationData = { [bookId: string]: BookData };
 
-// Licensed translations (NLT, AMP, NIV) aren't bundled — they're fetched live, per chapter,
-// from a Cloudflare Worker proxy in front of api.bible (see worker/index.ts). This keeps the
-// API key server-side and avoids bulk-redistributing copyrighted text.
-// Use the custom domain (same as web app) to avoid CORS issues
-const API_BASE = 'https://bible.leyesapps.com';
-
+// Licensed translations (NLT, AMP, NIV) are embedded as local JSON files
+// to avoid network issues on iOS and enable offline reading
 const REMOTE_TRANSLATIONS = new Set(['nlt', 'amp', 'niv']);
+
+// Cache for embedded translations
+const embeddedCache = new Map<string, TranslationData>();
+
 export function isRemoteTranslation(translationId: string): boolean {
-  const lower = translationId.toLowerCase();
-  const isRemote = REMOTE_TRANSLATIONS.has(lower);
-  // Debug alert to see what's being passed
-  if (typeof window !== 'undefined' && (window as any).Capacitor) {
-    alert(`[DEBUG] isRemoteTranslation("${translationId}") -> lower="${lower}" -> ${isRemote}`);
+  return REMOTE_TRANSLATIONS.has(translationId.toLowerCase());
+}
+
+async function loadEmbeddedTranslation(translationId: string): Promise<TranslationData | null> {
+  const key = translationId.toLowerCase();
+  if (embeddedCache.has(key)) {
+    return embeddedCache.get(key)!;
   }
-  return isRemote;
+  
+  try {
+    const response = await fetch(`/translations/${key}.json`);
+    if (response.ok) {
+      const data: TranslationData = await response.json();
+      embeddedCache.set(key, data);
+      return data;
+    }
+  } catch (err) {
+    console.error(`[bibleLoader] Failed to load embedded ${key}:`, err);
+  }
+  return null;
 }
 
 const MAX_CACHED_CHAPTERS = 100;
@@ -57,50 +69,31 @@ async function loadRemoteChapter(
     return data;
   }
 
-  // Debug: confirm function is called
-  if (typeof window !== 'undefined' && (window as any).Capacitor) {
-    alert(`[DEBUG] loadRemoteChapter called: ${translationId}/${bookId}/${chapter}`);
+  // Load from embedded JSON file
+  const translationData = await loadEmbeddedTranslation(translationId);
+  if (!translationData) {
+    console.error(`[bibleLoader] Failed to load embedded translation: ${translationId}`);
+    return null;
   }
 
-  let data: ChapterVerses;
-  try {
-    // Worker expects lowercase translation IDs (niv, amp, nlt)
-    const url = `${API_BASE}/api/bible/${translationId.toLowerCase()}/${bookId}/${chapter}`;
-    
-    // Debug: show URL before fetch
-    if (typeof window !== 'undefined' && (window as any).Capacitor) {
-      alert(`[DEBUG] Fetching: ${url}`);
-    }
-    
-    // Use axios instead of fetch/XHR for better iOS compatibility
-    const response = await axios.get(url, { timeout: FETCH_TIMEOUT_MS });
-    
-    // Debug: show response status
-    if (typeof window !== 'undefined' && (window as any).Capacitor) {
-      alert(`[DEBUG] Response status: ${response.status}`);
-    }
-    
-    data = response.data;
-    
-    // Debug: show response data
-    if (typeof window !== 'undefined' && (window as any).Capacitor) {
-      alert(`[DEBUG] Got ${data?.length || 0} verses`);
-    }
-  } catch (err) {
-    console.error(`[bibleLoader] Remote chapter fetch error: ${translationId}/${bookId}/${chapter}`, err);
-    // Show visible alert for debugging
-    if (typeof window !== 'undefined' && (window as any).Capacitor) {
-      alert(`[DEBUG] Fetch exception: ${err}\nType: ${err?.constructor?.name}`);
-    }
-    return null; // network error or timeout — allow retry
+  const bookData = translationData[bookId];
+  if (!bookData) {
+    console.error(`[bibleLoader] Book not found: ${bookId} in ${translationId}`);
+    return null;
   }
 
-  remoteChapterCache.set(key, data);
+  const chapterData = bookData[String(chapter)];
+  if (!chapterData) {
+    console.error(`[bibleLoader] Chapter not found: ${bookId} ${chapter} in ${translationId}`);
+    return null;
+  }
+
+  remoteChapterCache.set(key, chapterData);
   while (remoteChapterCache.size > MAX_CACHED_CHAPTERS) {
     const oldest = remoteChapterCache.keys().next().value;
     if (oldest !== undefined) remoteChapterCache.delete(oldest);
   }
-  return data;
+  return chapterData;
 }
 
 // LRU cache capped at MAX_CACHED translations (~4-5 MB each).

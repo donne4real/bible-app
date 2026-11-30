@@ -32,9 +32,11 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Clean install dependencies
+      - name: Force clean build
         run: |
-          rm -rf node_modules dist
+          echo "Forcing clean build at $(date)"
+          rm -rf node_modules dist ios/App/App/public www
+          npm cache clean --force
           npm ci
 
       - name: Build web app

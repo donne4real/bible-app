@@ -17,6 +17,15 @@ buildscript {
 
 apply from: "variables.gradle"
 
+// Shim: Gradle 9.x removed jcenter() but some plugins still call it
+ext.jcenter = { }
+allprojects {
+    buildscript {
+        repositories.metaClass.jcenter = { -> delegate.mavenCentral() }
+    }
+    repositories.metaClass.jcenter = { -> delegate.mavenCentral() }
+}
+
 allprojects {
     repositories {
         google()
